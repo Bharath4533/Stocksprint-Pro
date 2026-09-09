@@ -6,6 +6,8 @@
   "scripts": {
     "start": "node backend/server.js",
     "mobile": "cd expo_app && npm start",
+    "mobile:tunnel": "cd expo_app && npm run tunnel",
+    "mobile:usb": "cd expo_app && npm run usb",
     "mobile:android": "cd expo_app && npm run android",
     "mobile:ios": "cd expo_app && npm run ios",
     "test": "node tests/run-tests.js"

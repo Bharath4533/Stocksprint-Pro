@@ -28,12 +28,15 @@ jobs:
         run: npm test
 
       - name: Verify Supabase connection (when GitHub Secrets are configured)
-        if: ${{ secrets.SUPABASE_URL != '' && (secrets.SUPABASE_SERVICE_ROLE_KEY != '' || secrets.SUPABASE_ANON_KEY != '') }}
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
+          if [ -z "$SUPABASE_URL" ] || { [ -z "$SUPABASE_SERVICE_ROLE_KEY" ] && [ -z "$SUPABASE_ANON_KEY" ]; }; then
+            echo "Supabase GitHub Secrets are not configured yet; skipping live connectivity check."
+            exit 0
+          fi
           node -e "
             const supabaseService = require('./backend/services/supabaseService');
             supabaseService.getStatus().then((status) => {

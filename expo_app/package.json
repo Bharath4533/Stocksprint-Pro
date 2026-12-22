@@ -3,11 +3,11 @@
   "version": "2.0.0",
   "main": "expo/AppEntry.js",
   "scripts": {
-    "start": "ulimit -n 65536 && expo start",
-    "tunnel": "ulimit -n 65536 && expo start --tunnel",
-    "usb": "adb reverse tcp:8081 tcp:8081 2>/dev/null; adb reverse tcp:3000 tcp:3000 2>/dev/null; ulimit -n 65536 && expo start --localhost",
-    "android": "ulimit -n 65536 && expo start --android",
-    "ios": "ulimit -n 65536 && expo start --ios",
+    "start": "expo start",
+    "tunnel": "expo start --tunnel",
+    "usb": "adb reverse tcp:8081 tcp:8081 && adb reverse tcp:3000 tcp:3000 && expo start --localhost",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
     "web": "expo start --web"
   },
   "dependencies": {

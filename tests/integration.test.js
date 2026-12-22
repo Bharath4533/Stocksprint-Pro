@@ -66,7 +66,7 @@ async function runIntegrationTests() {
     const res = await request('/api/health');
     assert.strictEqual(res.status, 200);
     assert.strictEqual(res.data.status, 'OK');
-    assert.strictEqual(res.data.app, 'StockSprint Pro');
+    assert.strictEqual(res.data.app, 'BloodLink');
   });
 
   await test('GET /api/firebase/status returns Firebase Firestore database sync status', async () => {
@@ -74,6 +74,14 @@ async function runIntegrationTests() {
     assert.strictEqual(res.status, 200);
     assert(res.data.mode);
     assert.strictEqual(res.data.syncActive, true);
+  });
+
+  await test('GET /api/supabase/status returns Supabase cloud sync status contract', async () => {
+    const res = await request('/api/supabase/status');
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(typeof res.data.configured, 'boolean');
+    assert.strictEqual(typeof res.data.connected, 'boolean');
+    assert(res.data.mode);
   });
 
   await test('GET /api/state returns valid portfolio & stocks for backward compatibility', async () => {

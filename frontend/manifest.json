@@ -1,7 +1,7 @@
 {
-  "name": "StockSprint Pro",
-  "short_name": "StockSprint",
-  "description": "Real-time Indian Stock Trading, Mutual Funds, SIP & Investment Platform",
+  "name": "BloodLink",
+  "short_name": "BloodLink",
+  "description": "Smart blood donation management, real-time donor search, intelligent ranking, and emergency SOS coordination.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#090D14",

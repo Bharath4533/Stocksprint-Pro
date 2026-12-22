@@ -30,7 +30,7 @@ export const AuthScreen = ({ navigation }) => {
           return;
         }
         await registerWithPassword(name, phone, email, password);
-        Alert.alert('Account Created! 🎉', 'Welcome to StockSprint Pro! ₹5,00,000 capital added.');
+        Alert.alert('Account Created! 🎉', 'Welcome to BloodLink! ₹5,00,000 capital added.');
         navigation.goBack();
       }
     } catch (e) {
@@ -60,7 +60,7 @@ export const AuthScreen = ({ navigation }) => {
           <View style={styles.logo}>
             <Text style={styles.logoText}>S</Text>
           </View>
-          <Text style={styles.title}>StockSprint Pro</Text>
+          <Text style={styles.title}>BloodLink</Text>
           <Text style={styles.sub}>Virtual Indian Investment & Trading Platform</Text>
         </View>
 

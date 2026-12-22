@@ -1,0 +1,12 @@
+{
+  "name": "bloodlink-load-tests",
+  "version": "1.0.0",
+  "description": "Baseline/Load Testing Suite (100 Virtual Users, 310 test cases) with RPS/Latency Excel Report",
+  "scripts": {
+    "test": "node load-test.js",
+    "load:60s": "DURATION_SEC=60 VUS=100 node load-test.js"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0"
+  }
+}

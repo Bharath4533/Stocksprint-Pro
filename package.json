@@ -1,7 +1,7 @@
 {
   "name": "stocksprint-pro",
   "version": "1.0.0",
-  "description": "StockSprint Pro virtual trading learning platform",
+  "description": "BloodLink smart blood donation management & emergency SOS platform",
   "main": "backend/server.js",
   "scripts": {
     "start": "node backend/server.js",

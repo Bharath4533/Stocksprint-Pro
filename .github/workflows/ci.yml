@@ -1,4 +1,4 @@
-name: StockSprint Pro CI
+name: BloodLink CI
 
 on:
   push:
@@ -28,12 +28,15 @@ jobs:
         run: npm test
 
       - name: Verify Supabase connection (when GitHub Secrets are configured)
-        if: ${{ secrets.SUPABASE_URL != '' && (secrets.SUPABASE_SERVICE_ROLE_KEY != '' || secrets.SUPABASE_ANON_KEY != '') }}
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
+          if [ -z "$SUPABASE_URL" ] || { [ -z "$SUPABASE_SERVICE_ROLE_KEY" ] && [ -z "$SUPABASE_ANON_KEY" ]; }; then
+            echo "Supabase GitHub Secrets are not configured yet; skipping live connectivity check."
+            exit 0
+          fi
           node -e "
             const supabaseService = require('./backend/services/supabaseService');
             supabaseService.getStatus().then((status) => {
@@ -89,3 +92,72 @@ jobs:
             babel.transformFileSync(path.join(process.cwd(), 'expo_app/App.js'), { cwd: path.join(process.cwd(), 'expo_app'), presets: ['babel-preset-expo'] });
             console.log('All Expo JS files compiled cleanly!');
           "
+
+  selenium-e2e-tests:
+    name: Selenium E2E Tests (320 Cases) & Excel Report
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install backend dependencies
+        run: npm ci
+
+      - name: Install Selenium & ExcelJS dependencies
+        working-directory: selenium-tests
+        run: npm ci
+
+      - name: Setup Chrome for Selenium
+        uses: browser-actions/setup-chrome@v1
+
+      - name: Run Selenium E2E suite & generate Excel report
+        working-directory: selenium-tests
+        run: npm test
+
+      - name: Upload Excel test report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bloodlink-selenium-excel-report
+          path: selenium-tests/reports/BloodLink_Selenium_Test_Report.xlsx
+
+  appium-test:
+    name: Appium Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install backend dependencies
+        run: npm ci
+
+      - name: Install Expo app dependencies (for Babel verification)
+        working-directory: expo_app
+        run: npm ci
+
+      - name: Install Appium & ExcelJS dependencies
+        working-directory: appium-tests
+        run: npm ci
+
+      - name: Run Appium Test suite & generate Excel report
+        working-directory: appium-tests
+        run: npm test
+
+      - name: Upload Appium Excel test report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bloodlink-appium-excel-report
+          path: appium-tests/reports/BloodLink_Appium_Test_Report.xlsx

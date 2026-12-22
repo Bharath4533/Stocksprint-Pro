@@ -1,0 +1,88 @@
+name: Security Review
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  security-assessment:
+    name: SAST, DAST, Dependency & Secret Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect backend technology stack
+        id: detect
+        run: |
+          if [ -f "package.json" ]; then
+            echo "stack=nodejs" >> $GITHUB_OUTPUT
+            echo "Detected backend technology: Node.js / Express"
+          elif [ -f "pom.xml" ] || [ -f "build.gradle" ]; then
+            echo "stack=java" >> $GITHUB_OUTPUT
+            echo "Detected backend technology: Java / Spring Boot"
+          elif [ -f "requirements.txt" ] || [ -f "pyproject.toml" ]; then
+            echo "stack=python" >> $GITHUB_OUTPUT
+            echo "Detected backend technology: Python"
+          else
+            echo "stack=generic" >> $GITHUB_OUTPUT
+            echo "Detected backend technology: Generic"
+          fi
+
+      - name: Setup Node.js
+        if: steps.detect.outputs.stack == 'nodejs'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install backend & security scanner dependencies
+        if: steps.detect.outputs.stack == 'nodejs'
+        run: |
+          npm ci
+          cd security-tests && npm ci
+
+      - name: Run Gitleaks secret scan
+        uses: gitleaks/gitleaks-action@v2
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Run Trivy filesystem vulnerability scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        continue-on-error: true
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          severity: 'CRITICAL,HIGH'
+          format: 'table'
+
+      - name: Run SAST, Non-Destructive DAST, npm audit & Report Generator
+        if: steps.detect.outputs.stack == 'nodejs'
+        working-directory: security-tests
+        env:
+          FAIL_ON_CRITICAL: 'true'
+        run: npm test
+
+      - name: Publish GitHub Action Summary
+        if: always()
+        run: |
+          if [ -f "Vulnerability Test Results/executive-summary.md" ]; then
+            cat "Vulnerability Test Results/executive-summary.md" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "Security executive summary not generated." >> $GITHUB_STEP_SUMMARY
+          fi
+
+      - name: Upload Security Review & Excel Report Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-review-reports
+          path: |
+            Vulnerability Test Results/
+            security-tests/reports/Security_Test_Report.xlsx

@@ -1,0 +1,13 @@
+{
+  "name": "bloodlink-selenium-tests",
+  "version": "1.0.0",
+  "description": "Selenium WebDriver E2E test suite (320 test cases) with Excel summary & detail report for BloodLink web frontend",
+  "scripts": {
+    "test": "node tests/login-tests.js",
+    "test:headed": "HEADLESS=false node tests/login-tests.js"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "selenium-webdriver": "^4.27.0"
+  }
+}

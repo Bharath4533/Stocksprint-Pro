@@ -45,8 +45,10 @@ export const DashboardScreen = ({ navigation }) => {
     setRefreshing(false);
   };
 
-  const totalValue = (portfolio?.totalCurrentValue || 0) + (funds?.availableCash || 500000);
-  const totalPL = portfolio?.totalUnrealizedPnl || 0;
+  const summary = portfolio?.summary || {};
+  const totalValue = summary.totalPortfolioValue ?? ((summary.currentHoldingValue || portfolio?.totalCurrentValue || 0) + (funds?.availableCash || 0));
+  const totalPL = summary.overallPnL ?? portfolio?.totalUnrealizedPnl ?? 0;
+  const totalPLPct = summary.overallPnLPercent ?? portfolio?.totalReturnPercent ?? 0;
   const isGain = totalPL >= 0;
 
   return (
@@ -80,7 +82,7 @@ export const DashboardScreen = ({ navigation }) => {
         <View style={styles.portfolioCard}>
           <Text style={styles.cardLabel}>TOTAL SIMULATED CAPITAL</Text>
           <Text style={styles.cardVal}>₹{totalValue.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</Text>
-          
+
           <View style={styles.plRow}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Text style={[styles.plText, { color: isGain ? Colors.gainGreen : Colors.lossRed }]}>
@@ -88,7 +90,7 @@ export const DashboardScreen = ({ navigation }) => {
               </Text>
               <View style={[styles.badge, { backgroundColor: isGain ? Colors.gainBg : Colors.lossBg }]}>
                 <Text style={[styles.badgeText, { color: isGain ? Colors.gainGreen : Colors.lossRed }]}>
-                  {isGain ? '+' : ''}{portfolio?.totalReturnPercent?.toFixed(2) || '0.00'}%
+                  {isGain ? '+' : ''}{Number(totalPLPct).toFixed(2)}%
                 </Text>
               </View>
             </View>
@@ -147,7 +149,9 @@ export const DashboardScreen = ({ navigation }) => {
         </View>
 
         {stocks.slice(0, 8).map((st) => {
-          const isStGain = st.changePercent >= 0;
+          const stPct = st.percentChange ?? st.changePercent ?? 0;
+          const stPrice = st.price ?? st.currentPrice ?? 0;
+          const isStGain = stPct >= 0;
           return (
             <TouchableOpacity
               key={st.symbol}
@@ -166,10 +170,10 @@ export const DashboardScreen = ({ navigation }) => {
               </View>
 
               <View style={styles.stockRight}>
-                <Text style={styles.stockPrice}>₹{st.currentPrice?.toLocaleString('en-IN')}</Text>
+                <Text style={styles.stockPrice}>₹{stPrice.toLocaleString('en-IN')}</Text>
                 <View style={[styles.stockBadge, { backgroundColor: isStGain ? Colors.gainBg : Colors.lossBg }]}>
                   <Text style={[styles.stockChange, { color: isStGain ? Colors.gainGreen : Colors.lossRed }]}>
-                    {isStGain ? '+' : ''}{st.changePercent?.toFixed(2)}%
+                    {isStGain ? '+' : ''}{Number(stPct).toFixed(2)}%
                   </Text>
                 </View>
               </View>

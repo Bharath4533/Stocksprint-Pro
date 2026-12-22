@@ -68,7 +68,7 @@ router.post('/:id/symbols', requireAuth, (req, res) => {
   const cleanSym = symbol.toUpperCase();
   if (!wl.symbols.includes(cleanSym)) {
     wl.symbols.push(cleanSym);
-    db.save();
+    db.save('watchlists');
   }
 
   const stocks = wl.symbols.map(s => marketDataProvider.getQuote(s)).filter(Boolean);
@@ -84,7 +84,7 @@ router.delete('/:id/symbols/:symbol', requireAuth, (req, res) => {
   }
 
   wl.symbols = wl.symbols.filter(s => s !== cleanSym);
-  db.save();
+  db.save('watchlists');
 
   const stocks = wl.symbols.map(s => marketDataProvider.getQuote(s)).filter(Boolean);
   res.json({ ...wl, stocks });

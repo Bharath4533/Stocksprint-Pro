@@ -58,6 +58,15 @@ export const ProfileScreen = ({ navigation }) => {
             <Text style={styles.arrow}>➔</Text>
           </TouchableOpacity>
 
+          <TouchableOpacity style={styles.menuItem} onPress={() => navigation.navigate('Orders')}>
+            <Text style={styles.menuIcon}>🧾</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.menuTitle}>Order Book</Text>
+              <Text style={styles.menuSub}>Open, executed & cancelled simulated orders</Text>
+            </View>
+            <Text style={styles.arrow}>➔</Text>
+          </TouchableOpacity>
+
           <TouchableOpacity style={styles.menuItem} onPress={() => navigation.navigate('Funds')}>
             <Text style={styles.menuIcon}>💵</Text>
             <View style={{ flex: 1 }}>

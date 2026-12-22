@@ -10,11 +10,23 @@ class ApiService {
   }
 
   resolveBaseUrl() {
-    // 1. Check if running in Expo Go on a physical device over USB or Wi-Fi
+    // 0. Explicit override (required when using Expo tunnel or deployed backend)
+    const envUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
+    if (envUrl) {
+      const clean = envUrl.replace(/\/+$/, '');
+      return clean.endsWith('/api') ? clean : `${clean}/api`;
+    }
+
+    // 1. Check if running in Expo Go on a physical device (Tunnel, LAN Wi-Fi, or USB)
     const hostUri = Constants.expoConfig?.hostUri || Constants.manifest?.debuggerHost;
     if (hostUri) {
-      const ip = hostUri.split(':')[0];
-      return `http://${ip}:3000/api`;
+      const cleanHostUri = hostUri.replace(/^[a-z]+:\/\//i, '');
+      const host = cleanHostUri.split('/')[0].split(':')[0];
+      if (host.includes('exp.direct') || host.includes('ngrok')) {
+        // Tunnel mode: Metro proxies /api/* to the local Express backend on port 3000
+        return `https://${host}/api`;
+      }
+      return `http://${host}:3000/api`;
     }
 
     // 2. Android Emulator fallback
@@ -34,6 +46,7 @@ class ApiService {
     const headers = {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
+      'ngrok-skip-browser-warning': 'true',
     };
     if (this.token) {
       headers['Authorization'] = `Bearer ${this.token}`;
@@ -78,6 +91,10 @@ class ApiService {
 
   put(endpoint, body) {
     return this.request(endpoint, { method: 'PUT', body });
+  }
+
+  patch(endpoint, body) {
+    return this.request(endpoint, { method: 'PATCH', body });
   }
 
   delete(endpoint) {

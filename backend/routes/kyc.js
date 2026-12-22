@@ -3,6 +3,7 @@
 
 const express = require('express');
 const router = express.Router();
+const { optionalAuth } = require('../middleware/auth');
 const otpService = require('../services/otpService');
 const indianVerificationService = require('../services/indianVerificationService');
 const db = require('../models/db');
@@ -12,7 +13,7 @@ const logger = require('../services/logger');
 router.post('/send-phone-otp', async (req, res, next) => {
   try {
     const { phone } = req.body;
-    
+
     // Strict Indian mobile validation
     const phoneCheck = indianVerificationService.validateIndianPhone(phone);
     if (!phoneCheck.valid) {
@@ -63,7 +64,7 @@ router.post('/verify-phone-otp', (req, res) => {
 router.post('/send-email-otp', async (req, res, next) => {
   try {
     const { email } = req.body;
-    
+
     // Validate email syntax and verify active DNS MX records
     const emailCheck = await indianVerificationService.validateEmail(email);
     if (!emailCheck.valid) {
@@ -183,8 +184,8 @@ router.post('/verify-bank', async (req, res, next) => {
 });
 
 // POST /api/kyc/submit
-router.post('/submit', (req, res) => {
-  const { phone, email, pan, bankAccount, ifsc, nominee, address, riskProfile, aadhaar } = req.body;
+router.post('/submit', optionalAuth, (req, res) => {
+  const { phone, email, pan, dob, bankAccount, ifsc, nominee, address, riskProfile, aadhaar } = req.body;
 
   const userId = req.user ? req.user.id : 'usr_demo_1001';
   const user = db.findOne('users', u => u.id === userId);
@@ -194,15 +195,17 @@ router.post('/submit', (req, res) => {
     if (phone) user.phone = phone;
     if (email) user.email = email;
     if (pan) user.pan = pan.toUpperCase();
+    if (dob) user.dob = dob;
+    if (riskProfile) user.riskProfile = riskProfile;
     if (aadhaar) user.aadhaarMasked = 'XXXX-XXXX-' + aadhaar.slice(-4);
     user.nominee = nominee || { name: 'Nominee', relation: 'Spouse' };
     user.address = address || 'India';
     user.bankAccount = {
-      accountNumber: bankAccount ? ('X'.repeat(bankAccount.length - 4) + bankAccount.slice(-4)) : 'XXXX7192',
+      accountNumber: bankAccount ? ('X'.repeat(Math.max(0, bankAccount.length - 4)) + bankAccount.slice(-4)) : 'XXXX7192',
       ifsc: ifsc ? ifsc.toUpperCase() : 'HDFC0001234',
       verified: true
     };
-    db.save();
+    db.save('users');
   }
 
   logger.audit(userId, 'KYC_COMPLETED', 'Full real Indian KYC verified & approved');

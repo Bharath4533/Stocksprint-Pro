@@ -43,7 +43,11 @@ export const StockDetailScreen = ({ route, navigation }) => {
     );
   }
 
-  const isGain = (stock?.changePercent || 0) >= 0;
+  const pct = stock?.percentChange ?? stock?.changePercent ?? 0;
+  const priceVal = stock?.price ?? stock?.currentPrice ?? 0;
+  const lowVal = stock?.low ?? stock?.dayLow ?? 0;
+  const highVal = stock?.high ?? stock?.dayHigh ?? 0;
+  const isGain = pct >= 0;
 
   return (
     <View style={styles.container}>
@@ -52,19 +56,19 @@ export const StockDetailScreen = ({ route, navigation }) => {
         <View style={styles.headerCard}>
           <Text style={styles.symbolTitle}>{stock?.symbol}</Text>
           <Text style={styles.nameSubtitle}>{stock?.name}</Text>
-          
+
           <View style={styles.priceRow}>
-            <Text style={styles.currentPrice}>₹{stock?.currentPrice?.toLocaleString('en-IN')}</Text>
+            <Text style={styles.currentPrice}>₹{priceVal.toLocaleString('en-IN')}</Text>
             <View style={[styles.badge, { backgroundColor: isGain ? Colors.gainBg : Colors.lossBg }]}>
               <Text style={[styles.badgeText, { color: isGain ? Colors.gainGreen : Colors.lossRed }]}>
-                {isGain ? '▲ +' : '▼ '}{stock?.change?.toFixed(2)} ({stock?.changePercent?.toFixed(2)}%)
+                {isGain ? '▲ +' : '▼ '}{(stock?.change || 0).toFixed(2)} ({Number(pct).toFixed(2)}%)
               </Text>
             </View>
           </View>
 
           <View style={styles.rangeRow}>
-            <Text style={styles.rangeText}>Day Low: ₹{stock?.dayLow?.toLocaleString('en-IN')}</Text>
-            <Text style={styles.rangeText}>Day High: ₹{stock?.dayHigh?.toLocaleString('en-IN')}</Text>
+            <Text style={styles.rangeText}>Day Low: ₹{lowVal.toLocaleString('en-IN')}</Text>
+            <Text style={styles.rangeText}>Day High: ₹{highVal.toLocaleString('en-IN')}</Text>
           </View>
         </View>
 
@@ -99,56 +103,72 @@ export const StockDetailScreen = ({ route, navigation }) => {
             <View style={styles.grid}>
               <View style={styles.gridItem}>
                 <Text style={styles.gridLabel}>Market Cap</Text>
-                <Text style={styles.gridVal}>₹{stock.fundamentals.marketCap?.toLocaleString('en-IN')} Cr</Text>
+                <Text style={styles.gridVal}>{stock.fundamentals.marketCap || 'N/A'}</Text>
               </View>
               <View style={styles.gridItem}>
                 <Text style={styles.gridLabel}>P/E Ratio</Text>
-                <Text style={styles.gridVal}>{stock.fundamentals.peRatio || 'N/A'}</Text>
+                <Text style={styles.gridVal}>{stock.fundamentals.pe ?? stock.fundamentals.peRatio ?? 'N/A'}</Text>
               </View>
               <View style={styles.gridItem}>
                 <Text style={styles.gridLabel}>P/B Ratio</Text>
-                <Text style={styles.gridVal}>{stock.fundamentals.pbRatio || 'N/A'}</Text>
+                <Text style={styles.gridVal}>{stock.fundamentals.pb ?? stock.fundamentals.pbRatio ?? 'N/A'}</Text>
               </View>
               <View style={styles.gridItem}>
                 <Text style={styles.gridLabel}>Dividend Yield</Text>
-                <Text style={styles.gridVal}>{stock.fundamentals.dividendYield || '0.00'}%</Text>
+                <Text style={styles.gridVal}>{stock.fundamentals.divYield || stock.fundamentals.dividendYield || '0.00%'}</Text>
               </View>
               <View style={styles.gridItem}>
                 <Text style={styles.gridLabel}>52W High</Text>
-                <Text style={[styles.gridVal, { color: Colors.gainGreen }]}>₹{stock.fundamentals.high52w?.toLocaleString('en-IN')}</Text>
+                <Text style={[styles.gridVal, { color: Colors.gainGreen }]}>₹{(stock.fundamentals.high52 ?? stock.fundamentals.high52w)?.toLocaleString('en-IN')}</Text>
               </View>
               <View style={styles.gridItem}>
                 <Text style={styles.gridLabel}>52W Low</Text>
-                <Text style={[styles.gridVal, { color: Colors.lossRed }]}>₹{stock.fundamentals.low52w?.toLocaleString('en-IN')}</Text>
+                <Text style={[styles.gridVal, { color: Colors.lossRed }]}>₹{(stock.fundamentals.low52 ?? stock.fundamentals.low52w)?.toLocaleString('en-IN')}</Text>
               </View>
             </View>
           </View>
         )}
 
         {/* Financials Section */}
-        {stock?.financials && (
-          <View style={styles.sectionCard}>
-            <Text style={styles.sectionTitle}>Quarterly Financials</Text>
-            <View style={styles.grid}>
-              <View style={styles.gridItem}>
-                <Text style={styles.gridLabel}>Revenue (TTM)</Text>
-                <Text style={styles.gridVal}>₹{stock.financials.revenue?.toLocaleString('en-IN')} Cr</Text>
-              </View>
-              <View style={styles.gridItem}>
-                <Text style={styles.gridLabel}>Net Profit (TTM)</Text>
-                <Text style={styles.gridVal}>₹{stock.financials.netProfit?.toLocaleString('en-IN')} Cr</Text>
-              </View>
-              <View style={styles.gridItem}>
-                <Text style={styles.gridLabel}>Profit Margin</Text>
-                <Text style={styles.gridVal}>{stock.financials.profitMargin || '0.0'}%</Text>
-              </View>
-              <View style={styles.gridItem}>
-                <Text style={styles.gridLabel}>YoY Growth</Text>
-                <Text style={[styles.gridVal, { color: Colors.gainGreen }]}>+{stock.financials.growthYoY || '0'}%</Text>
+        {stock?.financials && (() => {
+          const revObj = stock.financials.revenue;
+          const profObj = stock.financials.profit;
+          const epsObj = stock.financials.eps;
+          const revYears = typeof revObj === 'object' && revObj ? Object.keys(revObj).sort() : [];
+          const latestYr = revYears[revYears.length - 1];
+          const prevYr = revYears[revYears.length - 2];
+          const latestRev = latestYr ? revObj[latestYr] : revObj;
+          const latestProf = latestYr && typeof profObj === 'object' ? profObj?.[latestYr] : stock.financials.netProfit;
+          const prevProf = prevYr && typeof profObj === 'object' ? profObj?.[prevYr] : null;
+          const latestEps = latestYr && typeof epsObj === 'object' ? epsObj?.[latestYr] : stock.fundamentals?.eps;
+          const growthPct = (latestProf && prevProf) ? (((latestProf - prevProf) / Math.abs(prevProf)) * 100).toFixed(1) : (stock.financials.growthYoY || '0.0');
+
+          return (
+            <View style={styles.sectionCard}>
+              <Text style={styles.sectionTitle}>Annual Financials {latestYr ? `(FY ${latestYr})` : ''}</Text>
+              <View style={styles.grid}>
+                <View style={styles.gridItem}>
+                  <Text style={styles.gridLabel}>Revenue</Text>
+                  <Text style={styles.gridVal}>₹{Number(latestRev || 0).toLocaleString('en-IN')} Cr</Text>
+                </View>
+                <View style={styles.gridItem}>
+                  <Text style={styles.gridLabel}>Net Profit</Text>
+                  <Text style={styles.gridVal}>₹{Number(latestProf || 0).toLocaleString('en-IN')} Cr</Text>
+                </View>
+                <View style={styles.gridItem}>
+                  <Text style={styles.gridLabel}>EPS</Text>
+                  <Text style={styles.gridVal}>₹{latestEps ?? 'N/A'}</Text>
+                </View>
+                <View style={styles.gridItem}>
+                  <Text style={styles.gridLabel}>YoY Profit Growth</Text>
+                  <Text style={[styles.gridVal, { color: Number(growthPct) >= 0 ? Colors.gainGreen : Colors.lossRed }]}>
+                    {Number(growthPct) >= 0 ? '+' : ''}{growthPct}%
+                  </Text>
+                </View>
               </View>
             </View>
-          </View>
-        )}
+          );
+        })()}
       </ScrollView>
 
       {/* Bottom Sticky Buy / Sell Buttons */}

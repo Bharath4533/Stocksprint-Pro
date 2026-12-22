@@ -99,7 +99,7 @@ router.post('/login', (req, res) => {
   // If user didn't have password set, save the password
   if (!user.password && password) {
     user.password = password;
-    db.save();
+    db.save('users');
   }
 
   const token = generateToken(user);

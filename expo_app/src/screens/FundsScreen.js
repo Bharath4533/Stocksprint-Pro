@@ -24,7 +24,7 @@ export const FundsScreen = () => {
     const val = parseFloat(amount);
     if (!val || val <= 0) return;
     try {
-      await api.post('/funds/deposit', { amount: val, method: 'UPI' });
+      await api.post('/funds/deposit', { amount: val, paymentMethod: 'UPI (Simulated)' });
       Alert.alert('Funds Added! 💵', `Added ₹${val.toLocaleString('en-IN')} simulated trading balance.`);
       loadFunds();
     } catch (e) {
@@ -51,7 +51,7 @@ export const FundsScreen = () => {
         <View style={styles.card}>
           <Text style={styles.label}>AVAILABLE CASH BALANCE</Text>
           <Text style={styles.val}>₹{(funds?.availableCash || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</Text>
-          
+
           <View style={styles.row}>
             <View>
               <Text style={styles.subLabel}>Used Margin</Text>
@@ -67,7 +67,7 @@ export const FundsScreen = () => {
         {/* Deposit / Withdraw Action */}
         <View style={styles.actionCard}>
           <Text style={styles.actionTitle}>Add or Withdraw Simulated Capital</Text>
-          
+
           <Text style={styles.inputLabel}>Amount (₹)</Text>
           <TextInput
             style={styles.input}

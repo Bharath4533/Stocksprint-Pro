@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Modal, View, Text, StyleSheet, TouchableOpacity, TextInput, ActivityIndicator, Alert } from 'react-native';
 import { Colors } from '../constants/theme';
 import api from '../services/api';
@@ -8,12 +8,20 @@ export const OrderModal = ({ visible, stock, defaultSide = 'BUY', onClose, onOrd
   const [productType, setProductType] = useState('CNC'); // 'CNC' (Delivery) | 'MIS' (Intraday)
   const [orderType, setOrderType] = useState('MARKET'); // 'MARKET' | 'LIMIT'
   const [quantity, setQuantity] = useState('1');
-  const [price, setPrice] = useState(stock ? stock.currentPrice?.toString() : '0');
+  const [price, setPrice] = useState(stock ? (stock.price ?? stock.currentPrice ?? 0).toString() : '0');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    setSide(defaultSide);
+    if (stock) {
+      const p = stock.price ?? stock.currentPrice ?? stock.lastPrice ?? 0;
+      setPrice(p.toString());
+    }
+  }, [stock, defaultSide, visible]);
 
   if (!visible || !stock) return null;
 
-  const currentPrice = stock.currentPrice || stock.lastPrice || 100;
+  const currentPrice = stock.price ?? stock.currentPrice ?? stock.lastPrice ?? 0;
   const executionPrice = orderType === 'MARKET' ? currentPrice : (parseFloat(price) || currentPrice);
   const qty = parseInt(quantity, 10) || 1;
   const orderValue = executionPrice * qty;
@@ -32,7 +40,7 @@ export const OrderModal = ({ visible, stock, defaultSide = 'BUY', onClose, onOrd
       const res = await api.post('/orders', {
         symbol: stock.symbol,
         side,
-        type: orderType,
+        orderType,
         productType,
         quantity: qty,
         price: executionPrice,

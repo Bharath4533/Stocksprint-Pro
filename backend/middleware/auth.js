@@ -65,9 +65,27 @@ function requireRole(allowedRoles = []) {
   };
 }
 
+function optionalAuth(req, res, next) {
+  const authHeader = req.headers.authorization || '';
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : (req.headers['x-auth-token'] || req.query.token);
+
+  if (token) {
+    const payload = verifyToken(token);
+    if (payload) {
+      const user = db.findOne('users', u => u.id === payload.id);
+      if (user) req.user = user;
+    }
+  }
+  if (!req.user && req.headers['x-allow-demo'] === 'true') {
+    req.user = db.findOne('users', u => u.isDemo === true) || null;
+  }
+  next();
+}
+
 module.exports = {
   generateToken,
   verifyToken,
   requireAuth,
+  optionalAuth,
   requireRole
 };

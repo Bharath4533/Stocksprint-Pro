@@ -15,7 +15,8 @@ export const OrdersScreen = ({ navigation }) => {
   const loadOrders = async () => {
     try {
       const res = await api.get('/orders');
-      setOrders(res || []);
+      const list = Array.isArray(res) ? res : (res?.all || []);
+      setOrders(list);
     } catch (e) {
       console.warn('Orders load error:', e.message);
     }
@@ -29,6 +30,7 @@ export const OrdersScreen = ({ navigation }) => {
 
   const filteredOrders = orders.filter(o => {
     if (activeTab === 'ALL') return true;
+    if (activeTab === 'EXECUTED') return o.status === 'FILLED' || o.status === 'EXECUTED';
     return o.status === activeTab;
   });
 
@@ -65,7 +67,7 @@ export const OrdersScreen = ({ navigation }) => {
                   <Text style={styles.symbol}>{item.symbol}</Text>
                   <Text style={styles.productTag}>{item.productType || 'CNC'}</Text>
                 </View>
-                <Text style={[styles.statusText, { color: item.status === 'EXECUTED' ? Colors.gainGreen : Colors.textTertiary }]}>
+                <Text style={[styles.statusText, { color: (item.status === 'FILLED' || item.status === 'EXECUTED') ? Colors.gainGreen : Colors.textTertiary }]}>
                   {item.status}
                 </Text>
               </View>

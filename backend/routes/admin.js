@@ -88,7 +88,7 @@ router.post('/securities', (req, res) => {
     existing.price = parseFloat(price);
     if (cap) existing.cap = cap;
     if (sector) existing.sector = sector;
-    db.save();
+    db.save('securities');
     return res.json({ success: true, message: `Security ${symbol} updated.`, security: existing });
   }
 

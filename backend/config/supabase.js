@@ -1,9 +1,20 @@
 // Supabase Client Configuration for StockSprint Pro
-
+require('./env');
 const { createClient } = require('@supabase/supabase-js');
 
-const supabaseUrl = process.env.SUPABASE_URL || '';
-const supabaseKey = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const rawUrl = (process.env.SUPABASE_URL || '').trim();
+const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+const anonKey = (process.env.SUPABASE_ANON_KEY || '').trim();
+
+const isPlaceholder = (val) =>
+  !val ||
+  val.includes('your-project-id') ||
+  val.includes('your-supabase-');
+
+const supabaseUrl = isPlaceholder(rawUrl) ? '' : rawUrl;
+const supabaseKey = !isPlaceholder(serviceKey)
+  ? serviceKey
+  : (!isPlaceholder(anonKey) ? anonKey : '');
 
 let supabase = null;
 
@@ -22,5 +33,7 @@ if (supabaseUrl && supabaseKey) {
 
 module.exports = {
   supabase,
+  supabaseUrl,
+  hasServiceRole: !isPlaceholder(serviceKey),
   isConfigured: () => !!supabase,
 };

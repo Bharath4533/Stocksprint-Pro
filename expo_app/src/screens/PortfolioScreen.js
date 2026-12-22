@@ -43,7 +43,7 @@ export const PortfolioScreen = ({ navigation }) => {
           style: 'destructive',
           onPress: async () => {
             try {
-              await api.post(`/orders/square-off/${position.id}`);
+              await api.post(`/portfolio/positions/${position.id}/square-off`);
               Alert.alert('Position Squared Off!', `Successfully exited position in ${position.symbol}.`);
               loadPortfolio();
             } catch (err) {
@@ -55,7 +55,12 @@ export const PortfolioScreen = ({ navigation }) => {
     );
   };
 
-  const isGain = (portfolio?.totalUnrealizedPnl || 0) >= 0;
+  const summary = portfolio?.summary || {};
+  const currentHoldingValue = summary.currentHoldingValue ?? portfolio?.totalCurrentValue ?? 0;
+  const totalInvested = summary.totalInvested ?? portfolio?.totalInvestment ?? 0;
+  const overallPnL = summary.overallPnL ?? portfolio?.totalUnrealizedPnl ?? 0;
+  const overallPnLPercent = summary.overallPnLPercent ?? portfolio?.totalReturnPercent ?? 0;
+  const isGain = overallPnL >= 0;
 
   return (
     <View style={styles.container}>
@@ -68,11 +73,11 @@ export const PortfolioScreen = ({ navigation }) => {
           <View style={styles.summaryRow}>
             <View>
               <Text style={styles.label}>CURRENT VALUE</Text>
-              <Text style={styles.mainVal}>₹{(portfolio?.totalCurrentValue || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</Text>
+              <Text style={styles.mainVal}>₹{currentHoldingValue.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</Text>
             </View>
             <View style={{ alignItems: 'flex-end' }}>
               <Text style={styles.label}>INVESTED</Text>
-              <Text style={styles.subVal}>₹{(portfolio?.totalInvestment || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</Text>
+              <Text style={styles.subVal}>₹{totalInvested.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</Text>
             </View>
           </View>
 
@@ -82,11 +87,11 @@ export const PortfolioScreen = ({ navigation }) => {
             <Text style={styles.label}>TOTAL P&L</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Text style={[styles.plText, { color: isGain ? Colors.gainGreen : Colors.lossRed }]}>
-                {isGain ? '▲ +' : '▼ '}₹{Math.abs(portfolio?.totalUnrealizedPnl || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                {isGain ? '▲ +' : '▼ '}₹{Math.abs(overallPnL).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
               </Text>
               <View style={[styles.badge, { backgroundColor: isGain ? Colors.gainBg : Colors.lossBg }]}>
                 <Text style={[styles.badgeText, { color: isGain ? Colors.gainGreen : Colors.lossRed }]}>
-                  {isGain ? '+' : ''}{portfolio?.totalReturnPercent?.toFixed(2) || '0.00'}%
+                  {isGain ? '+' : ''}{Number(overallPnLPercent).toFixed(2)}%
                 </Text>
               </View>
             </View>
@@ -128,7 +133,10 @@ export const PortfolioScreen = ({ navigation }) => {
               </View>
             ) : (
               portfolio.holdings.map((h) => {
-                const hGain = (h.unrealizedPnl || 0) >= 0;
+                const pnlVal = h.unrealizedPnL ?? h.unrealizedPnl ?? 0;
+                const pnlPct = h.unrealizedPnLPercent ?? h.unrealizedPnlPercent ?? 0;
+                const avgPrice = h.averageBuyPrice ?? h.averagePrice ?? 0;
+                const hGain = pnlVal >= 0;
                 return (
                   <TouchableOpacity
                     key={h.symbol}
@@ -138,13 +146,13 @@ export const PortfolioScreen = ({ navigation }) => {
                   >
                     <View style={styles.left}>
                       <Text style={styles.sym}>{h.symbol}</Text>
-                      <Text style={styles.sub}>{h.quantity} Qty • Avg ₹{h.averagePrice?.toFixed(2)}</Text>
+                      <Text style={styles.sub}>{h.quantity} Qty • Avg ₹{Number(avgPrice).toFixed(2)}</Text>
                     </View>
 
                     <View style={styles.right}>
                       <Text style={styles.curVal}>₹{(h.currentValue || (h.quantity * h.currentPrice)).toLocaleString('en-IN')}</Text>
                       <Text style={[styles.plSub, { color: hGain ? Colors.gainGreen : Colors.lossRed }]}>
-                        {hGain ? '+' : ''}₹{h.unrealizedPnl?.toFixed(2)} ({h.unrealizedPnlPercent?.toFixed(2)}%)
+                        {hGain ? '+' : ''}₹{Number(pnlVal).toFixed(2)} ({Number(pnlPct).toFixed(2)}%)
                       </Text>
                     </View>
                   </TouchableOpacity>

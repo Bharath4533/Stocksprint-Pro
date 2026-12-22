@@ -107,6 +107,7 @@ class PaperTradingEngine {
           const pnl = calculations.calculateUnrealizedPnL(newQty, newAvg, sec.price);
           existing.unrealizedPnL = pnl.pnl;
           existing.unrealizedPnLPercent = pnl.pnlPercent;
+          db.save('holdings');
         } else {
           const invested = Math.round(quantity * price * 100) / 100;
           const curVal = Math.round(quantity * sec.price * 100) / 100;
@@ -178,6 +179,7 @@ class PaperTradingEngine {
             const updatedPnl = calculations.calculateUnrealizedPnL(holding.quantity, holding.averageBuyPrice, sec.price);
             holding.unrealizedPnL = updatedPnl.pnl;
             holding.unrealizedPnLPercent = updatedPnl.pnlPercent;
+            db.save('holdings');
           }
 
           // Ledger entry
@@ -232,6 +234,7 @@ class PaperTradingEngine {
     pos.currentPrice = curPrice;
     pos.realizedPnL = Math.round((realized.realizedPnL - charges.totalCharges) * 100) / 100;
     pos.closedAt = new Date().toISOString();
+    db.save('positions');
 
     const userFunds = db.findOne('funds', f => f.userId === userId);
     if (userFunds) {
@@ -240,8 +243,6 @@ class PaperTradingEngine {
       userFunds.availableCash = Math.round((userFunds.availableCash + marginReleased + pos.realizedPnL) * 100) / 100;
       db.update('funds', f => f.userId === userId, userFunds);
     }
-
-    db.save();
 
     db.insert('notifications', {
       id: `notif_${Date.now()}`,
@@ -265,7 +266,7 @@ class PaperTradingEngine {
     order.status = 'CANCELLED';
     order.statusMessage = 'Cancelled by user';
     order.cancelledAt = new Date().toISOString();
-    db.save();
+    db.save('orders');
     return order;
   }
 }

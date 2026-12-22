@@ -94,7 +94,9 @@ export const MarketsScreen = ({ navigation }) => {
           data={filteredStocks}
           keyExtractor={item => item.symbol}
           renderItem={({ item }) => {
-            const isGain = item.changePercent >= 0;
+            const pct = item.percentChange ?? item.changePercent ?? 0;
+            const price = item.price ?? item.currentPrice ?? 0;
+            const isGain = pct >= 0;
             return (
               <TouchableOpacity
                 style={styles.stockRow}
@@ -112,10 +114,10 @@ export const MarketsScreen = ({ navigation }) => {
                 </View>
 
                 <View style={styles.rightCol}>
-                  <Text style={styles.priceText}>₹{item.currentPrice?.toLocaleString('en-IN')}</Text>
+                  <Text style={styles.priceText}>₹{price.toLocaleString('en-IN')}</Text>
                   <View style={[styles.badge, { backgroundColor: isGain ? Colors.gainBg : Colors.lossBg }]}>
                     <Text style={[styles.changeText, { color: isGain ? Colors.gainGreen : Colors.lossRed }]}>
-                      {isGain ? '+' : ''}{item.changePercent?.toFixed(2)}%
+                      {isGain ? '+' : ''}{Number(pct).toFixed(2)}%
                     </Text>
                   </View>
                 </View>

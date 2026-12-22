@@ -52,7 +52,9 @@ export const SectorHeatmapScreen = ({ navigation }) => {
       {/* Heatmap Grid */}
       <ScrollView contentContainerStyle={styles.gridContainer}>
         {filtered.map(st => {
-          const bg = getHeatmapColor(st.changePercent || 0);
+          const pct = st.percentChange ?? st.changePercent ?? 0;
+          const price = st.price ?? st.currentPrice ?? 0;
+          const bg = getHeatmapColor(pct);
           return (
             <TouchableOpacity
               key={st.symbol}
@@ -61,9 +63,9 @@ export const SectorHeatmapScreen = ({ navigation }) => {
               activeOpacity={0.8}
             >
               <Text style={styles.tileSym}>{st.symbol}</Text>
-              <Text style={styles.tilePrice}>₹{st.currentPrice?.toLocaleString('en-IN')}</Text>
+              <Text style={styles.tilePrice}>₹{price.toLocaleString('en-IN')}</Text>
               <Text style={styles.tileChange}>
-                {(st.changePercent || 0) >= 0 ? '+' : ''}{(st.changePercent || 0).toFixed(2)}%
+                {pct >= 0 ? '+' : ''}{Number(pct).toFixed(2)}%
               </Text>
             </TouchableOpacity>
           );

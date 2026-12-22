@@ -5,6 +5,7 @@
   "main": "backend/server.js",
   "scripts": {
     "start": "node backend/server.js",
+    "seed:supabase": "node backend/scripts/seedSupabase.js",
     "mobile": "cd expo_app && npm start",
     "mobile:tunnel": "cd expo_app && npm run tunnel",
     "mobile:usb": "cd expo_app && npm run usb",

@@ -95,7 +95,7 @@ class MarketDataProvider {
               });
               return;
             }
-          } catch (e) {}
+          } catch (e) { }
           resolve(null);
         });
       });
@@ -123,7 +123,7 @@ class MarketDataProvider {
           if (live.low < sec.low) sec.low = live.low;
           if (live.volume > 0) sec.volume = live.volume;
         }
-      } catch (e) {}
+      } catch (e) { }
     }
 
     const indices = db.getCollection('indices');
@@ -136,19 +136,22 @@ class MarketDataProvider {
           idx.change = live.change;
           idx.percentChange = live.percentChange;
         }
-      } catch (e) {}
+      } catch (e) { }
     }
 
-    db.save();
+    db.save(['securities', 'indices']);
   }
 
-  // Continuous realistic price tick simulation with Brownian motion
+  // Continuous realistic price tick simulation (mean-reverting within ±10% of prevClose)
   simulatePriceTick() {
     const securities = db.getCollection('securities');
     for (const sec of securities) {
-      const volatility = (sec.cap === 'Small Cap' ? 0.008 : sec.cap === 'Mid Cap' ? 0.005 : 0.003);
-      const deltaPercent = (Math.random() - 0.495) * volatility;
-      const rawPrice = sec.price * (1 + deltaPercent);
+      const volatility = (sec.cap === 'Small Cap' ? 0.004 : sec.cap === 'Mid Cap' ? 0.003 : 0.002);
+      const meanReversion = ((sec.prevClose - sec.price) / (sec.prevClose || 1)) * 0.05;
+      const deltaPercent = (Math.random() - 0.5) * volatility + meanReversion;
+      const minPrice = Math.round(sec.prevClose * 0.90 * 100) / 100;
+      const maxPrice = Math.round(sec.prevClose * 1.10 * 100) / 100;
+      const rawPrice = Math.min(maxPrice, Math.max(minPrice, sec.price * (1 + deltaPercent)));
       sec.price = Math.round(rawPrice * 100) / 100;
       sec.change = Math.round((sec.price - sec.prevClose) * 100) / 100;
       sec.percentChange = Math.round(((sec.change / sec.prevClose) * 100) * 100) / 100;
@@ -160,16 +163,17 @@ class MarketDataProvider {
 
     const indices = db.getCollection('indices');
     for (const idx of indices) {
-      const deltaPercent = (Math.random() - 0.495) * 0.0015;
-      const rawVal = idx.value * (1 + deltaPercent);
+      const meanReversion = ((idx.prevClose - idx.value) / (idx.prevClose || 1)) * 0.05;
+      const deltaPercent = (Math.random() - 0.5) * 0.0015 + meanReversion;
+      const minVal = Math.round(idx.prevClose * 0.95 * 100) / 100;
+      const maxVal = Math.round(idx.prevClose * 1.05 * 100) / 100;
+      const rawVal = Math.min(maxVal, Math.max(minVal, idx.value * (1 + deltaPercent)));
       idx.value = Math.round(rawVal * 100) / 100;
       idx.change = Math.round((idx.value - idx.prevClose) * 100) / 100;
       idx.percentChange = Math.round(((idx.change / idx.prevClose) * 100) * 100) / 100;
       if (idx.value > idx.high) idx.high = idx.value;
       if (idx.value < idx.low) idx.low = idx.value;
     }
-
-    db.save();
   }
 
   getQuote(symbol) {

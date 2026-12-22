@@ -1,0 +1,91 @@
+name: StockSprint Pro CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  backend-tests:
+    name: Backend Unit & Integration Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install backend dependencies
+        run: npm ci
+
+      - name: Run unit & API integration tests
+        run: npm test
+
+      - name: Verify Supabase connection (when GitHub Secrets are configured)
+        if: ${{ secrets.SUPABASE_URL != '' && (secrets.SUPABASE_SERVICE_ROLE_KEY != '' || secrets.SUPABASE_ANON_KEY != '') }}
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          node -e "
+            const supabaseService = require('./backend/services/supabaseService');
+            supabaseService.getStatus().then((status) => {
+              console.log('Supabase CI Status:', JSON.stringify(status));
+              if (!status.connected) {
+                console.error('Supabase connection check failed:', status);
+                process.exit(1);
+              }
+            }).catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          "
+
+  expo-app-check:
+    name: Expo Mobile App Config & Babel Compile
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: expo_app/package-lock.json
+
+      - name: Install Expo app dependencies
+        working-directory: expo_app
+        run: npm ci
+
+      - name: Validate Expo public config
+        working-directory: expo_app
+        run: npx expo config --type public > /dev/null
+
+      - name: Compile all Expo JS screens and components
+        run: |
+          node -e "
+            const fs = require('fs');
+            const path = require('path');
+            const babel = require('./expo_app/node_modules/@babel/core');
+            function walk(dir) {
+              for (const f of fs.readdirSync(dir)) {
+                const p = path.join(dir, f);
+                if (fs.statSync(p).isDirectory()) walk(p);
+                else if (p.endsWith('.js')) {
+                  babel.transformFileSync(p, { cwd: path.join(process.cwd(), 'expo_app'), presets: ['babel-preset-expo'] });
+                }
+              }
+            }
+            walk(path.join(process.cwd(), 'expo_app/src'));
+            babel.transformFileSync(path.join(process.cwd(), 'expo_app/App.js'), { cwd: path.join(process.cwd(), 'expo_app'), presets: ['babel-preset-expo'] });
+            console.log('All Expo JS files compiled cleanly!');
+          "

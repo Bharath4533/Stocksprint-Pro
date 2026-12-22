@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { requireAuth } = require('../middleware/auth');
+const config = require('../config/config');
 const db = require('../models/db');
 const logger = require('../services/logger');
 
@@ -171,6 +172,57 @@ router.get('/transactions', requireAuth, (req, res) => {
 
   txns.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   res.json(txns);
+});
+
+// POST /api/funds/reset - Replenish simulated capital to default ₹5,00,000
+router.post('/reset', requireAuth, (req, res) => {
+  const userId = req.user.id;
+  const defaultCap = config.DEFAULT_SIMULATED_FUNDS || 500000;
+
+  db.remove('holdings', h => h.userId === userId);
+  db.remove('positions', p => p.userId === userId);
+
+  let funds = db.findOne('funds', f => f.userId === userId);
+  const resetPayload = {
+    userId,
+    availableCash: defaultCap,
+    usedMargin: 0,
+    totalSimulatedCapital: defaultCap,
+    withdrawableAmount: defaultCap,
+    pendingDeposits: 0,
+    pendingWithdrawals: 0,
+    updatedAt: new Date().toISOString()
+  };
+
+  if (funds) {
+    db.update('funds', f => f.userId === userId, resetPayload);
+  } else {
+    db.insert('funds', resetPayload);
+  }
+
+  db.insert('fundTransactions', {
+    id: `TXN-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.floor(1000 + Math.random() * 9000)}`,
+    userId,
+    type: 'DEPOSIT',
+    amount: defaultCap,
+    status: 'SUCCESS',
+    paymentMethod: 'Account Reset (Simulated)',
+    referenceId: `SIM/RST/${Date.now().toString().slice(-8)}`,
+    description: `Reset virtual trading capital to ₹${defaultCap.toLocaleString('en-IN')}`,
+    createdAt: new Date().toISOString()
+  });
+
+  logger.logAudit({
+    userId,
+    action: 'FUNDS_RESET',
+    details: { amount: defaultCap }
+  });
+
+  res.json({
+    success: true,
+    message: `Simulated funds replenished to ₹${defaultCap.toLocaleString('en-IN')}.`,
+    funds: resetPayload
+  });
 });
 
 module.exports = router;

@@ -66,9 +66,14 @@ export const IndexChartModal = ({ visible, symbol, onClose }) => {
                   </View>
                   <View style={styles.metricBox}>
                     <Text style={styles.metricLabel}>1M Return</Text>
-                    <Text style={[styles.metricVal, { color: details.monthReturnPercent >= 0 ? Colors.gainGreen : Colors.lossRed }]}>
-                      {details.monthReturnPercent >= 0 ? '+' : ''}{details.monthReturnPercent}%
-                    </Text>
+                    {(() => {
+                      const ret = details.monthReturnPct ?? details.monthReturnPercent ?? 0;
+                      return (
+                        <Text style={[styles.metricVal, { color: ret >= 0 ? Colors.gainGreen : Colors.lossRed }]}>
+                          {ret >= 0 ? '+' : ''}{ret}%
+                        </Text>
+                      );
+                    })()}
                   </View>
                 </View>
               )}

@@ -1,3 +1,4 @@
+require('./config/env');
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
@@ -131,7 +132,7 @@ app.post('/api/wishlist', (req, res) => {
   }
   if (symbol && !wl.symbols.includes(symbol)) {
     wl.symbols.push(symbol);
-    db.save();
+    db.save('watchlists');
   }
   const wishlist = {};
   const userWls = db.find('watchlists', w => w.userId === user.id);
@@ -158,15 +159,17 @@ app.use('/api/legal', legalRoutes);
 app.use('/api/kyc', kycRoutes);
 
 const firebaseService = require('./services/firebaseService');
+const supabaseService = require('./services/supabaseService');
 
 // Firebase Cloud Sync Status
 app.get('/api/firebase/status', (req, res) => {
   res.json(firebaseService.getStatus());
 });
 
-// Backward-compatible status alias
-app.get('/api/supabase/status', (req, res) => {
-  res.json(firebaseService.getStatus());
+// Supabase PostgreSQL Cloud Sync Status
+app.get('/api/supabase/status', async (req, res) => {
+  const status = await supabaseService.getStatus();
+  res.json(status);
 });
 
 // Server-Sent Events (SSE) for simulated real-time market stream
@@ -204,18 +207,18 @@ app.use(errorHandler);
 // Background Live Price Drift & Live Market Feed Sync
 setInterval(() => {
   marketDataProvider.simulatePriceTick();
-}, 4000);
+}, 4000).unref();
 
 // Live real-time market data sync from public exchange API every 60s
 setInterval(() => {
-  marketDataProvider.syncLiveMarketData().catch(() => {});
-}, 60000);
+  marketDataProvider.syncLiveMarketData().catch(() => { });
+}, 60000).unref();
 
 const PORT = config.PORT;
 if (require.main === module) {
   app.listen(PORT, () => {
     console.log(`🚀 ${config.APP_NAME} running at http://localhost:${PORT}`);
-    marketDataProvider.syncLiveMarketData().catch(() => {});
+    marketDataProvider.syncLiveMarketData().catch(() => { });
   });
 }
 

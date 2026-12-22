@@ -24,7 +24,8 @@ export const MutualFundsScreen = () => {
 
   const calculateSipProjection = () => {
     const p = parseFloat(sipAmount) || 5000;
-    const r = (selectedFund?.cagr3y || 15) / 100 / 12;
+    const rawCagr = parseFloat(String(selectedFund?.returns3Y || selectedFund?.cagr3y || '15').replace(/[^0-9.]/g, '')) || 15;
+    const r = rawCagr / 100 / 12;
     const n = (parseInt(sipDuration, 10) || 5) * 12;
     const invested = p * n;
     const maturity = p * ((Math.pow(1 + r, n) - 1) / r) * (1 + r);
@@ -33,12 +34,12 @@ export const MutualFundsScreen = () => {
 
   const handleStartSip = async () => {
     try {
-      await api.post('/mutual-funds/sip', {
-        schemeCode: selectedFund.schemeCode,
+      await api.post('/mutual-funds/sips', {
+        fundId: selectedFund.id || selectedFund.schemeCode,
         amount: parseFloat(sipAmount),
-        frequency: 'MONTHLY'
+        frequency: 'Monthly'
       });
-      Alert.alert('SIP Activated! 🌱', `Monthly SIP of ₹${sipAmount} started in ${selectedFund.schemeName}!`);
+      Alert.alert('SIP Activated! 🌱', `Monthly SIP of ₹${sipAmount} started in ${selectedFund.name || selectedFund.schemeName}!`);
       setSelectedFund(null);
     } catch (err) {
       Alert.alert('SIP Error', err.message);
@@ -51,14 +52,14 @@ export const MutualFundsScreen = () => {
     <View style={styles.container}>
       <FlatList
         data={funds}
-        keyExtractor={item => item.schemeCode || item.schemeName}
+        keyExtractor={item => item.id || item.schemeCode || item.name || item.schemeName}
         contentContainerStyle={{ padding: 16 }}
         renderItem={({ item }) => (
           <TouchableOpacity style={styles.card} onPress={() => setSelectedFund(item)} activeOpacity={0.7}>
             <View style={styles.top}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.category}>{item.category || 'Equity - Large Cap'}</Text>
-                <Text style={styles.name} numberOfLines={2}>{item.schemeName}</Text>
+                <Text style={styles.name} numberOfLines={2}>{item.name || item.schemeName}</Text>
               </View>
               <View style={styles.ratingBadge}>
                 <Text style={styles.ratingText}>★ {item.rating || 5}</Text>
@@ -72,11 +73,11 @@ export const MutualFundsScreen = () => {
               </View>
               <View>
                 <Text style={styles.statLabel}>1Y Return</Text>
-                <Text style={[styles.statVal, { color: Colors.gainGreen }]}>+{item.cagr1y || 18.5}%</Text>
+                <Text style={[styles.statVal, { color: Colors.gainGreen }]}>{item.returns1Y || `+${item.cagr1y || 18.5}%`}</Text>
               </View>
               <View>
                 <Text style={styles.statLabel}>3Y Return</Text>
-                <Text style={[styles.statVal, { color: Colors.gainGreen }]}>+{item.cagr3y || 22.4}%</Text>
+                <Text style={[styles.statVal, { color: Colors.gainGreen }]}>{item.returns3Y || `+${item.cagr3y || 22.4}%`}</Text>
               </View>
             </View>
           </TouchableOpacity>
@@ -90,7 +91,7 @@ export const MutualFundsScreen = () => {
             <View style={styles.modalCard}>
               <View style={styles.mHeader}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.mTitle}>{selectedFund.schemeName}</Text>
+                  <Text style={styles.mTitle}>{selectedFund.name || selectedFund.schemeName}</Text>
                   <Text style={styles.mSub}>SIP Compound Returns Projection</Text>
                 </View>
                 <TouchableOpacity onPress={() => setSelectedFund(null)}>

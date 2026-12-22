@@ -29,8 +29,8 @@ export const IpoScreen = () => {
           text: 'Submit ASBA Mandate',
           onPress: async () => {
             try {
-              await api.post('/ipos/apply', {
-                ipoId: ipo.id || ipo.symbol,
+              const targetId = encodeURIComponent(ipo.id || ipo.symbol);
+              await api.post(`/ipos/${targetId}/apply`, {
                 lots: 1,
                 upiId: 'trader@okhdfcbank'
               });
@@ -56,7 +56,7 @@ export const IpoScreen = () => {
             <View style={styles.top}>
               <View>
                 <Text style={styles.symbol}>{item.symbol}</Text>
-                <Text style={styles.name}>{item.name}</Text>
+                <Text style={styles.name}>{item.company || item.name}</Text>
               </View>
               <View style={[styles.statusBadge, { backgroundColor: item.status === 'OPEN' ? Colors.gainBg : Colors.bgCard }]}>
                 <Text style={[styles.statusText, { color: item.status === 'OPEN' ? Colors.gainGreen : Colors.textSecondary }]}>
@@ -68,7 +68,7 @@ export const IpoScreen = () => {
             <View style={styles.grid}>
               <View style={styles.gridItem}>
                 <Text style={styles.label}>Price Band</Text>
-                <Text style={styles.val}>₹{item.priceBand}</Text>
+                <Text style={styles.val}>{item.priceBand}</Text>
               </View>
               <View style={styles.gridItem}>
                 <Text style={styles.label}>Lot Size</Text>
@@ -76,11 +76,11 @@ export const IpoScreen = () => {
               </View>
               <View style={styles.gridItem}>
                 <Text style={styles.label}>Issue Size</Text>
-                <Text style={styles.val}>₹{item.issueSize || '1,250'} Cr</Text>
+                <Text style={styles.val}>{item.issueSize || '₹1,250 Cr'}</Text>
               </View>
               <View style={styles.gridItem}>
                 <Text style={styles.label}>Est. GMP</Text>
-                <Text style={[styles.val, { color: Colors.gainGreen }]}>+{item.gmp || 35}%</Text>
+                <Text style={[styles.val, { color: Colors.gainGreen }]}>{item.gmp || '+35%'}</Text>
               </View>
             </View>
 

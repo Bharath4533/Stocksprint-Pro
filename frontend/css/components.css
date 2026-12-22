@@ -322,11 +322,13 @@
   pointer-events: none;
   transition: opacity 0.2s ease;
 }
-.modal-backdrop.open {
+.modal-backdrop.open,
+.modal-backdrop.active {
   opacity: 1;
   pointer-events: auto;
 }
-.modal-content {
+.modal-content,
+.modal-card {
   background: var(--bg-surface-elevated);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
@@ -338,7 +340,8 @@
   transform: scale(0.95);
   transition: transform 0.2s ease;
 }
-.modal-backdrop.open .modal-content { transform: scale(1); }
+.modal-backdrop.open .modal-content,
+.modal-backdrop.active .modal-card { transform: scale(1); }
 
 .modal-header {
   display: flex;

@@ -32,7 +32,7 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(rateLimiter(200, 60000)); // 200 requests per minute
+app.use(rateLimiter(Number(process.env.RATE_LIMIT_MAX) || 200, 60000)); // 200 requests per minute default
 
 // Static files
 app.use(express.static(path.join(__dirname, '../frontend')));

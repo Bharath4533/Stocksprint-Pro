@@ -76,6 +76,14 @@ async function runIntegrationTests() {
     assert.strictEqual(res.data.syncActive, true);
   });
 
+  await test('GET /api/supabase/status returns Supabase cloud sync status contract', async () => {
+    const res = await request('/api/supabase/status');
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(typeof res.data.configured, 'boolean');
+    assert.strictEqual(typeof res.data.connected, 'boolean');
+    assert(res.data.mode);
+  });
+
   await test('GET /api/state returns valid portfolio & stocks for backward compatibility', async () => {
     const res = await request('/api/state');
     assert.strictEqual(res.status, 200);

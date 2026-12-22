@@ -1,0 +1,12 @@
+{
+  "name": "bloodlink-security-tests",
+  "version": "1.0.0",
+  "description": "Defensive SAST/DAST/Dependency Security Assessment Suite (310 test cases) with Excel & Markdown reports",
+  "scripts": {
+    "test": "node security-scan.js",
+    "scan": "node security-scan.js"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0"
+  }
+}

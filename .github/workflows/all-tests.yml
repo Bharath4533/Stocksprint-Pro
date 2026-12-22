@@ -1,0 +1,143 @@
+name: All 4 Test Suites (Selenium, Appium, Load, Security)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  selenium-test:
+    name: Selenium Test (320 Cases)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install backend & Selenium dependencies
+        run: |
+          npm ci
+          cd selenium-tests && npm ci
+
+      - name: Setup Chrome
+        uses: browser-actions/setup-chrome@v1
+
+      - name: Run Selenium E2E Suite
+        working-directory: selenium-tests
+        run: npm test
+
+      - name: Upload Selenium Excel Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: selenium-excel-report
+          path: selenium-tests/reports/BloodLink_Selenium_Test_Report.xlsx
+
+  appium-test:
+    name: Appium Test (330 Cases)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install backend, Expo & Appium dependencies
+        run: |
+          npm ci
+          cd expo_app && npm ci
+          cd ../appium-tests && npm ci
+
+      - name: Run Appium Test Suite
+        working-directory: appium-tests
+        run: npm test
+
+      - name: Upload Appium Excel Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: appium-excel-report
+          path: appium-tests/reports/BloodLink_Appium_Test_Report.xlsx
+
+  load-test:
+    name: Load Test (100 VUs, 310 Cases)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install backend & Load Test dependencies
+        run: |
+          npm ci
+          cd load-tests && npm ci
+
+      - name: Run Baseline Load Test (100 VUs, 60s)
+        working-directory: load-tests
+        env:
+          VUS: '100'
+          DURATION_SEC: '60'
+        run: npm test
+
+      - name: Upload Load Test Excel Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: load-test-excel-report
+          path: load-tests/reports/BloodLink_Load_Test_Report.xlsx
+
+  security-test:
+    name: Security Test (310 Checks & Reports)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install backend & Security Test dependencies
+        run: |
+          npm ci
+          cd security-tests && npm ci
+
+      - name: Run Security Assessment & Report Generator
+        working-directory: security-tests
+        env:
+          FAIL_ON_CRITICAL: 'false'
+        run: npm test
+
+      - name: Publish Security Summary
+        if: always()
+        run: |
+          if [ -f "Vulnerability Test Results/executive-summary.md" ]; then
+            cat "Vulnerability Test Results/executive-summary.md" >> $GITHUB_STEP_SUMMARY
+          fi
+
+      - name: Upload Security Excel Reports & Vulnerability Docs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-excel-reports
+          path: |
+            security-tests/reports/Security_Test_Report.xlsx
+            Vulnerability Test Results/

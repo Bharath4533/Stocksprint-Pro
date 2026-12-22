@@ -1,11 +1,30 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Linking } from 'react-native';
 import { Colors } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 
 export const ProfileScreen = ({ navigation }) => {
   const { user, logout, handleDemoLogin } = useAuth();
+  const [cloudStatus, setCloudStatus] = useState(null);
+
+  const checkCloudSync = async () => {
+    try {
+      const res = await api.get('/supabase/status');
+      setCloudStatus(res);
+    } catch (e) {
+      setCloudStatus({ connected: false, mode: 'OFFLINE', error: e.message });
+    }
+  };
+
+  useEffect(() => {
+    checkCloudSync();
+  }, []);
+
+  const handleOpenWebApp = () => {
+    const webUrl = api.baseUrl.replace(/\/api$/, '');
+    Linking.openURL(webUrl).catch(() => Alert.alert('Web App URL', webUrl));
+  };
 
   const handleResetBalance = async () => {
     Alert.alert(
@@ -81,6 +100,32 @@ export const ProfileScreen = ({ navigation }) => {
             <View style={{ flex: 1 }}>
               <Text style={styles.menuTitle}>Reset Trading Balance</Text>
               <Text style={styles.menuSub}>Replenish account to ₹5,00,000</Text>
+            </View>
+            <Text style={styles.arrow}>➔</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Shared Web & Supabase Cloud Sync Card */}
+        <View style={styles.menuCard}>
+          <TouchableOpacity style={styles.menuItem} onPress={checkCloudSync}>
+            <Text style={styles.menuIcon}>{cloudStatus?.connected ? '🟢' : '🟡'}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.menuTitle}>
+                {cloudStatus?.connected ? 'Supabase Cloud Connected' : 'Checking Cloud Sync...'}
+              </Text>
+              <Text style={styles.menuSub}>
+                {cloudStatus?.connected
+                  ? `${cloudStatus.mode} · ${cloudStatus.securitiesCount || 0} stocks synced with Web App`
+                  : (cloudStatus?.error || 'Tap to verify shared backend')}
+              </Text>
+            </View>
+            <Text style={styles.arrow}>↻</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.menuItem} onPress={handleOpenWebApp}>
+            <Text style={styles.menuIcon}>🌐</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.menuTitle}>Shared Backend API</Text>
+              <Text style={styles.menuSub}>{api.baseUrl}</Text>
             </View>
             <Text style={styles.arrow}>➔</Text>
           </TouchableOpacity>

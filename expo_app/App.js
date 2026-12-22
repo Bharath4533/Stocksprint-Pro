@@ -73,7 +73,7 @@ const TabNavigator = () => {
         name="Dashboard"
         component={DashboardScreen}
         options={{
-          title: 'StockSprint Pro',
+          title: 'BloodLink',
           tabBarLabel: 'Home',
           tabBarIcon: ({ color }) => <Text style={{ fontSize: 18 }}>🏠</Text>,
         }}

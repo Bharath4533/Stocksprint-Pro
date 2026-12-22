@@ -126,3 +126,38 @@ jobs:
         with:
           name: bloodlink-selenium-excel-report
           path: selenium-tests/reports/BloodLink_Selenium_Test_Report.xlsx
+
+  appium-test:
+    name: Appium Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install backend dependencies
+        run: npm ci
+
+      - name: Install Expo app dependencies (for Babel verification)
+        working-directory: expo_app
+        run: npm ci
+
+      - name: Install Appium & ExcelJS dependencies
+        working-directory: appium-tests
+        run: npm ci
+
+      - name: Run Appium Test suite & generate Excel report
+        working-directory: appium-tests
+        run: npm test
+
+      - name: Upload Appium Excel test report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bloodlink-appium-excel-report
+          path: appium-tests/reports/BloodLink_Appium_Test_Report.xlsx

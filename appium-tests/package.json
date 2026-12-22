@@ -1,0 +1,14 @@
+{
+  "name": "bloodlink-appium-tests",
+  "version": "1.0.0",
+  "description": "Appium 2 E2E mobile test suite (330 test cases) with Excel summary & detail report for BloodLink Expo React Native app",
+  "scripts": {
+    "test": "node tests/app-tests.js",
+    "test:android": "PLATFORM=Android node tests/app-tests.js",
+    "test:ios": "PLATFORM=iOS node tests/app-tests.js"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "webdriverio": "^9.7.0"
+  }
+}

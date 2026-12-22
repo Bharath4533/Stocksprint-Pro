@@ -1,4 +1,4 @@
-// Master Test Runner for StockSprint Pro
+// Master Test Runner for BloodLink
 
 const { spawn } = require('child_process');
 const http = require('http');
@@ -29,7 +29,7 @@ function waitForServer(url, timeoutMs = 15000) {
   });
 }
 
-console.log('🚀 Starting StockSprint Pro Test Suite...');
+console.log('🚀 Starting BloodLink Test Suite...');
 
 // 1. Run Unit Tests synchronously
 const unit = spawn(process.execPath, [path.join(__dirname, 'unit.test.js')], { stdio: 'inherit' });

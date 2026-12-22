@@ -66,7 +66,7 @@ async function runIntegrationTests() {
     const res = await request('/api/health');
     assert.strictEqual(res.status, 200);
     assert.strictEqual(res.data.status, 'OK');
-    assert.strictEqual(res.data.app, 'StockSprint Pro');
+    assert.strictEqual(res.data.app, 'BloodLink');
   });
 
   await test('GET /api/firebase/status returns Firebase Firestore database sync status', async () => {

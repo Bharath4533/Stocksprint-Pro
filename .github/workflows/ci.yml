@@ -1,4 +1,4 @@
-name: StockSprint Pro CI
+name: BloodLink CI
 
 on:
   push:
